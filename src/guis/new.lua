@@ -1,6 +1,5 @@
 --[[
 	Nemesis Main GUI
-	LiquidBounce-style interface
 	Self-contained: watermark, GUI, Custom tab, CheatDetector all in one file
 	Zero external HttpGet dependencies after loader
 ]]
@@ -10,6 +9,38 @@ local runService = game:GetService('RunService')
 local playersService = game:GetService('Players')
 local inputService = game:GetService('UserInputService')
 local lplr = playersService.LocalPlayer
+
+-- ========== FIND A WORKING GUI PARENT ==========
+local guiParent = nil
+local parentName = ""
+
+local function tryParent(service)
+	local suc, result = pcall(function()
+		return service
+	end)
+	if suc and result then
+		return result
+	end
+	return nil
+end
+
+-- Try CoreGui first, then PlayerGui
+local coreGui = game:FindFirstChild('CoreGui')
+local playerGui = lplr and lplr:FindFirstChildOfClass('PlayerGui')
+
+if coreGui then
+	guiParent = coreGui
+	parentName = 'CoreGui'
+elseif playerGui then
+	guiParent = playerGui
+	parentName = 'PlayerGui'
+else
+	-- Last resort: try to find any suitable parent
+	guiParent = game
+	parentName = 'game'
+end
+
+print('[Nemesis] GUI parent: ' .. parentName)
 
 -- ========== NOTIFICATION SYSTEM ==========
 local notifications = {}
@@ -24,7 +55,7 @@ function nemesis:CreateNotification(title, text, duration, type)
 	n.BorderSizePixel = 0
 	n.Position = UDim2.new(0, 10, 0, notifY)
 	n.Size = UDim2.fromOffset(260, 60)
-	n.Parent = game:GetService('CoreGui')
+	n.Parent = guiParent
 	n.ZIndex = 10
 	Instance.new('UICorner', n).CornerRadius = UDim.new(0, 6)
 	local s = Instance.new('UIStroke', n)
@@ -80,7 +111,7 @@ wm.Text = 'Nemesis | 0 FPS | ' .. (lplr and lplr.Name or 'User')
 wm.TextColor3 = Color3.new(1, 1, 1)
 wm.TextSize = 14
 wm.TextXAlignment = Enum.TextXAlignment.Left
-wm.Parent = game:GetService('CoreGui')
+wm.Parent = guiParent
 
 local fps, lastTick = 0, tick()
 runService.RenderStepped:Connect(function()
@@ -97,7 +128,7 @@ win.BorderSizePixel = 0
 win.Position = UDim2.new(0, 50, 0, 100)
 win.Size = UDim2.fromOffset(220, 400)
 win.Visible = false
-win.Parent = game:GetService('CoreGui')
+win.Parent = guiParent
 win.ZIndex = 5
 Instance.new('UICorner', win).CornerRadius = UDim.new(0, 8)
 local ws = Instance.new('UIStroke', win)
@@ -147,7 +178,7 @@ inputService.InputEnded:Connect(function(i)
 	end
 end)
 
--- ========== MOBILE TOGGLE BUTTON (Small square button like original Vape) ==========
+-- ========== MOBILE TOGGLE BUTTON ==========
 local mb = Instance.new('TextButton')
 mb.BackgroundColor3 = Color3.fromRGB(0, 170, 255)
 mb.BorderSizePixel = 0
@@ -157,7 +188,7 @@ mb.Text = 'N'
 mb.TextColor3 = Color3.new(1, 1, 1)
 mb.TextSize = 14
 mb.Font = Enum.Font.GothamBold
-mb.Parent = game:GetService('CoreGui')
+mb.Parent = guiParent
 mb.ZIndex = 10
 Instance.new('UICorner', mb).CornerRadius = UDim.new(0, 6)
 mb.MouseButton1Click:Connect(function() win.Visible = not win.Visible end)
